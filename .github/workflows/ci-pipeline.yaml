@@ -16,7 +16,7 @@ concurrency:
 jobs:
   baseline:
     name: Shared workflow policy
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-baseline.yml@224af7c6b40e4c74e41579113fcf843631b9c
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-baseline.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
       require_concurrency: true
@@ -26,7 +26,7 @@ jobs:
   version-intent:
     name: Version intent
     if: github.event_name == 'pull_request'
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-intent.yml@224af7c6b40e4c74e41579113fcf843631b9c
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-intent.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       pr_body: ${{ github.event.pull_request.body }}
       head: ${{ github.sha }}
@@ -37,7 +37,7 @@ jobs:
   headless:
     name: Headless .NET validation
     needs: [baseline]
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-dotnet.yml@224af7c6b40e4c74e41579113fcf843631b9c
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-dotnet.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
       runner: windows-latest
@@ -67,7 +67,7 @@ jobs:
   maui:
     name: MAUI product validation
     needs: [baseline]
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-maui.yml@224af7c6b40e4c74e41579113fcf843631b9c
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-maui.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
       global_json_file: global.json
@@ -131,7 +131,7 @@ jobs:
     name: Advance version tag
     needs: [ci-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-gate.result == 'success'
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-tag.yml@224af7c6b40e4c74e41579113fcf843631b9c
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-tag.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       head: ${{ github.sha }}
       branch: main
