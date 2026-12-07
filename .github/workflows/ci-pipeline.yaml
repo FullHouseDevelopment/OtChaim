@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+    inputs:
+      force_integration_tests:
+        description: Run full platform validation
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   baseline:
     name: Shared workflow policy
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-baseline.yml@e94f1a2958f87e12a9baf32327c65887b3d9f096
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-baseline.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
       require_concurrency: true
@@ -26,7 +31,7 @@ jobs:
   version-intent:
     name: Version intent
     if: github.event_name == 'pull_request'
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-intent.yml@e94f1a2958f87e12a9baf32327c65887b3d9f096
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-intent.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       pr_body: ${{ github.event.pull_request.body }}
       head: ${{ github.sha }}
@@ -37,7 +42,7 @@ jobs:
   headless:
     name: Headless .NET validation
     needs: [baseline]
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-dotnet.yml@e94f1a2958f87e12a9baf32327c65887b3d9f096
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-dotnet.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
       runner: windows-latest
@@ -67,9 +72,10 @@ jobs:
   maui:
     name: MAUI product validation
     needs: [baseline]
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-maui.yml@e94f1a2958f87e12a9baf32327c65887b3d9f096
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-maui.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       ref: ${{ github.sha }}
+      tier: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main' || vars.FORCE_INTEGRATION_TESTS == 'true' || inputs.force_integration_tests == true) && 'heavy' || 'light' }}
       global_json_file: global.json
       headless_enabled: false
 
@@ -111,11 +117,12 @@ jobs:
           VERSION_INTENT: ${{ needs.version-intent.result }}
           HEADLESS: ${{ needs.headless.result }}
           MAUI: ${{ needs.maui.result }}
+          REQUIRE_MAUI: ${{ github.ref == 'refs/heads/main' || github.base_ref == 'main' || vars.FORCE_INTEGRATION_TESTS == 'true' || inputs.force_integration_tests == true }}
         run: |
           set -euo pipefail
           if [[ "$BASELINE" != 'success' ||
                 "$HEADLESS" != 'success' ||
-                "$MAUI" != 'success' ]]; then
+                ( "$MAUI" != 'success' && ! ( "$REQUIRE_MAUI" == 'false' && "$MAUI" == 'skipped' ) ) ]]; then
             echo "Required CI failed: baseline=$BASELINE headless=$HEADLESS maui=$MAUI" >&2
             exit 1
           fi
@@ -131,7 +138,7 @@ jobs:
     name: Advance version tag
     needs: [ci-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-gate.result == 'success'
-    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-tag.yml@e94f1a2958f87e12a9baf32327c65887b3d9f096
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/version-tag.yml@224af7c6b40e4c74e41579114913fcf843631b9c
     with:
       head: ${{ github.sha }}
       branch: main
